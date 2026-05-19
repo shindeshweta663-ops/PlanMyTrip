@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – AI Trip Planner</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800;900&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --teal:        #17b8b0;
+      --teal-lt:     #e6f9f8;
+      --teal-mid:    #12968f;
+      --teal-pale:   #f0fdfc;
+      --teal-dark:   #0d7a74;
+      --accent:      #ff7e5f;
+      --text:        #1e3a3a;
+      --muted:       #5a8080;
+      --bg:          #f3fffe;
+      --white:       #ffffff;
+      --border:      #d0ecea;
+      --sidebar-w:   260px;
+      --sidebar-bg:  rgba(255,255,255,0.92);
+      --card-bg:     rgba(255,255,255,0.85);
+      --shadow-sm:   0 2px 12px rgba(23,184,176,0.10);
+      --shadow-md:   0 6px 28px rgba(23,184,176,0.16);
+      --shadow-lg:   0 12px 48px rgba(23,184,176,0.20);
+      --radius:      18px;
+      --radius-sm:   12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: 'Nunito', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* BG MESH */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(23,184,176,0.07) 0%, transparent 55%),
+        radial-gradient(ellipse 60% 50% at 85% 80%, rgba(23,184,176,0.05) 0%, transparent 55%),
+        radial-gradient(ellipse 40% 40% at 60% 30%, rgba(240,253,252,0.6) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ══════════════════════════════════════════
+       SIDEBAR
+    ══════════════════════════════════════════ */
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--sidebar-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1.5px solid var(--border);
+      box-shadow: 4px 0 32px rgba(23,184,176,0.08);
+      display: flex;
+      flex-direction: column;
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .sidebar-logo {
+      padding: 22px 22px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1.5px solid var(--border);
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 16px;
+      box-shadow: 0 4px 14px rgba(23,184,176,0.35);
+      flex-shrink: 0;
+    }
+    .logo-text {
+      font-family: 'Sora', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--teal);
+      line-height: 1.2;
+    }
+    .logo-sub { font-size: 10px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; }
+
+    /* Profile in sidebar */
+    .sb-profile {
+      padding: 18px 18px 14px;
+      border-bottom: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .sb-avatar {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), var(--teal-mid));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Sora', sans-serif;
+      font-weight: 800;
+      font-size: 17px;
+      color: white;
+      box-shadow: 0 4px 14px rgba(23,184,176,0.30);
+      flex-shrink: 0;
+    }
+    .sb-profile-info {}
+    .sb-name { font-weight: 800; font-size: 13.5px; color: var(--text); line-height: 1.2; }
+    .sb-email { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .sb-badge {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--teal-lt);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 2px 8px;
+      font-size: 10px;
+      color: var(--teal-mid);
+      font-weight: 700;
+    }
+
+    /* Nav links */
+    .sb-nav { padding: 10px 12px; flex: 1; }
+    .sb-section-label {
+      font-size: 9.5px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 8px 10px 4px;
+    }
+    .sb-link {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.18s ease;
+      margin-bottom: 2px;
+      position: relative;
+      overflow: hidden;
+    }
+    .sb-link::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 50%;
+      transform: translateY(-50%) scaleY(0);
+      width: 3px; height: 70%;
+      border-radius: 0 3px 3px 0;
+      background: var(--teal);
+      transition: transform 0.18s ease;
+    }
+    .sb-link:hover, .sb-link.active {
+      background: var(--teal-lt);
+      color: var(--teal-mid);
+    }
+    .sb-link:hover::before, .sb-link.active::before { transform: translateY(-50%) scaleY(1); }
+    .sb-link i { font-size: 15px; flex-shrink: 0; }
+    .sb-link .sb-badge-count {
+      margin-left: auto;
+      background: var(--teal);
+      color: white;
+      font-size: 10px;
+      font-weight: 800;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .sb-footer {
+      padding: 12px 12px 20px;
+      border-top: 1.5px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sb-new-trip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 11px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      color: white;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 13.5px;
+      text-decoration: none;
+      box-shadow: 0 4px 18px rgba(23,184,176,0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: none;
+    }
+    .sb-new-trip:hover { color: white; transform: translateY(-2px); box-shadow: 0 8px 26px rgba(23,184,176,0.40); }
+
+    /* MOBILE TOGGLE */
+    .sidebar-toggle {
+      display: none;
+      position: fixed;
+      top: 14px; left: 14px;
+      z-index: 300;
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: white;
+      border: 1.5px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--teal);
+    }
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.25);
+      z-index: 199;
+      backdrop-filter: blur(2px);
+    }
+
+    /* ══════════════════════════════════════════
+       MAIN LAYOUT
+    ══════════════════════════════════════════ */
+    .main-wrap {
+      margin-left: var(--sidebar-w);
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      border-bottom: 1.5px solid var(--border);
+      background: rgba(255,255,255,0.80);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-left h2 {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+    }
+    .topbar-left p { font-size: 12px; color: var(--muted); font-weight: 500; margin: 0; }
+    .topbar-actions { display: flex; gap: 8px; align-items: center; }
+    .top-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: 100px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: 'Nunito', sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.18s, box-shadow 0.18s;
+      border: none;
+    }
+    .top-btn-primary {
+      background: linear-gradient(135deg, var(--teal), var(--teal-mid));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(23,184,176,0.25);
+    }
+    .top-btn-primary:hover { color: #fff; transform: translateY(-1px); box-shadow: 0 8px 22px rgba(23,184,176,0.30); }
+    .top-btn-ghost {
+      background: var(--teal-lt);
+      border: 1.5px solid var(--border);
+      color: var(--teal-mid);
+    }
+    .top-btn-ghost:hover { border-color: var(--teal); color: var(--teal); }
+    .top-btn-pdf {
+      background: linear-gradient(135deg, var(--teal-dark), #0a5f5a);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(13,122,116,0.28);
+    }
+    .top-btn-pdf:hover { color: #fff; transform: translateY(-1px); box-shadow: 0 8px 22px rgba(13,122,116,0.36); }
+
+    /* ══════════════════════════════════════════
+       CONTENT SECTIONS
+    ══════════════════════════════════════════ */
+    .page-content { padding: 26px 32px 48px; }
+
+    /* Hero strip */
+    .hero-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .hero-greeting .eyebrow {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--teal);
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .hero-greeting h1 {
+      font-family: 'Sora', sans-serif;
+      font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .hero-greeting h1 span { color: var(--teal); }
+    .hero-greeting p { font-size: 13px; color: var(--muted); font-weight: 500; margin: 4px 0 0; }
+    .hero-date {
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .hero-date i { color: var(--teal); }
+
+    /* STAT CARDS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px 16px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
+      cursor: default;
+      animation: fadeUp 0.5s ease both;
+    }
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-lg);
+      border-color: rgba(23,184,176,0.45);
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(23,184,176,0.14), transparent 70%);
+      pointer-events: none;
+    }
+    .stat-card-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      margin-bottom: 12px;
+    }
+    .stat-card-icon.teal  { background: var(--teal-lt); }
+    .stat-card-icon.green { background: #e6faf0; }
+    .stat-card-icon.blue  { background: #e8f0fe; }
+    .stat-card-icon.amber { background: #fff8e6; }
+    .stat-card h3 {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+    .stat-card p { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0; }
+    .stat-card .trend {
+      position: absolute;
+      bottom: 14px; right: 16px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .trend.up   { color: #0ea56e; }
+    .trend.gold { color: #d4a017; }
+    .trend.teal { color: var(--teal); }
+
+    /* SECTION WRAPPER */
+    .section-block {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.5s ease both;
+    }
+    .section-block:nth-child(2) { animation-delay: 0.06s; }
+    .section-block:nth-child(3) { animation-delay: 0.12s; }
+    .section-block:nth-child(4) { animation-delay: 0.18s; }
+    .section-block:nth-child(5) { animation-delay: 0.24s; }
+    .section-block:nth-child(6) { animation-delay: 0.30s; }
+    .section-block:nth-child(7) { animation-delay: 0.36s; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .section-title-group {}
+    .section-eyebrow {
+      font-size: 9.5px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--teal);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .section-title {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title i { color: var(--teal); font-size: 16px; }
+    .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin-bottom: 18px; }
+
+    /* LAST TRIP HIGHLIGHT */
+    .last-trip-card {
+      background: linear-gradient(135deg, rgba(23,184,176,0.07), rgba(18,150,143,0.04));
+      border: 1.5px solid rgba(23,184,176,0.25);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .last-trip-card::after {
+      content: '✈';
+      position: absolute;
+      right: 20px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 80px;
+      opacity: 0.04;
+      pointer-events: none;
+    }
+    .lt-info h3 {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .lt-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .lt-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,255,255,0.85);
+      border: 1.5px solid var(--border);
+      border-radius: 100px;
+      padding: 4px 11px;
+      font-size: 11.5px;
+      color: var(--text);
+      font-weight: 700;
+    }
+    .lt-tag i { color: var(--teal); font-size: 11px; }
+    .btn-plan {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 100px;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      color: white;
+      font-weight: 800;
+      font-size: 13px;
+      font-family: 'Nunito', sans-serif;
+      border: none;
+      text-decoration: none;
+      box-shadow: 0 6px 20px rgba(23,184,176,0.30);
+      transition: transform 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+      position: relative;
+      z-index: 1;
+    }
+    .btn-plan:hover { color: white; transform: translateY(-2px); box-shadow: 0 10px 30px rgba(23,184,176,0.36); }
+    .btn-plan-pdf {
+      background: linear-gradient(135deg, var(--teal-dark), #0a5f5a);
+      box-shadow: 0 6px 20px rgba(13,122,116,0.28);
+    }
+    .btn-plan-pdf:hover { box-shadow: 0 10px 30px rgba(13,122,116,0.38); }
+
+    /* ANALYTICS */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .chart-panel {
+      background: rgba(246,254,253,0.8);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 16px 14px;
+    }
+    .chart-panel-title {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .chart-panel canvas { max-height: 210px; }
+
+    /* TRIP HISTORY CARDS */
+    .trip-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .trip-card {
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
+      position: relative;
+    }
+    .trip-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-lg);
+      border-color: rgba(23,184,176,0.40);
+    }
+    .trip-card-header {
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      padding: 14px 16px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .trip-card-header::after {
+      content: '✈';
+      position: absolute;
+      right: 12px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 42px;
+      opacity: 0.12;
+    }
+    .trip-card-num {
+      position: absolute;
+      top: 10px; right: 10px;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800;
+      font-family: 'Sora', sans-serif;
+      color: white;
+    }
+    .trip-card-city {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: white;
+      position: relative;
+    }
+    .trip-card-body { padding: 13px 16px 14px; }
+    .trip-card-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .tc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--teal-lt);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 3px 9px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .tc-badge i { color: var(--teal); font-size: 10px; }
+    .trip-card-actions { display: flex; gap: 6px; }
+    .tc-btn {
+      flex: 1;
+      padding: 7px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--teal-lt);
+      color: var(--teal-mid);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: 'Nunito', sans-serif;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: background 0.18s, border-color 0.18s, color 0.18s;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .tc-btn:hover { background: var(--teal); border-color: var(--teal); color: white; }
+    .tc-btn.primary { background: var(--teal); border-color: var(--teal); color: white; }
+    .tc-btn.primary:hover { background: var(--teal-dark); border-color: var(--teal-dark); }
+
+    /* QUICK ACTIONS */
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 12px;
+    }
+    .qa-btn {
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 12px 14px;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    .qa-btn::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--teal), var(--teal-dark));
+      transform: scaleX(0);
+      transition: transform 0.22s ease;
+    }
+    .qa-btn:hover {
+      border-color: rgba(23,184,176,0.40);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      color: var(--text);
+    }
+    .qa-btn:hover::before { transform: scaleX(1); }
+    .qa-icon-wrap {
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background: var(--teal-lt);
+      border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .qa-btn:hover .qa-icon-wrap { background: var(--teal); border-color: var(--teal); }
+    .qa-btn:hover .qa-icon-wrap span { filter: brightness(0) invert(1); }
+    .qa-label { font-size: 12px; font-weight: 800; color: var(--text); }
+    .qa-sub { font-size: 10px; color: var(--muted); font-weight: 500; }
+
+    /* RATING / FEEDBACK */
+    .rating-card {
+      background: linear-gradient(135deg, rgba(23,184,176,0.05), rgba(18,150,143,0.03));
+      border: 1.5px solid rgba(23,184,176,0.20);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .star-group {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 10px;
+      flex-direction: row-reverse;
+    }
+    .star-group input[type="radio"] { display: none; }
+    .star-group label {
+      font-size: 36px;
+      cursor: pointer;
+      color: #d0ecea;
+      transition: color 0.15s, transform 0.15s;
+      line-height: 1;
+      user-select: none;
+    }
+    .star-group label:hover,
+    .star-group label:hover ~ label,
+    .star-group input[type="radio"]:checked ~ label { color: var(--teal); }
+    .star-group label:hover { transform: scale(1.25); }
+    .rating-text {
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 14px;
+      min-height: 18px;
+    }
+    .fb-input {
+      background: rgba(255,255,255,0.75) !important;
+      border: 1.5px solid var(--border) !important;
+      border-radius: 14px !important;
+      color: var(--text) !important;
+      padding: 12px 14px !important;
+      font-family: 'Nunito', sans-serif !important;
+      font-size: 13.5px !important;
+      resize: none;
+      width: 100%;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .fb-input::placeholder { color: #a0bfbd !important; }
+    .fb-input:focus {
+      border-color: var(--teal) !important;
+      box-shadow: 0 0 0 3px rgba(23,184,176,0.12) !important;
+      background: white !important;
+    }
+    .btn-feedback {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: none;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(23,184,176,0.28);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      margin-top: 12px;
+    }
+    .btn-feedback:hover { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(23,184,176,0.35); }
+    .btn-feedback:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .fb-success {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--teal-lt);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      color: var(--teal-mid);
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    .fb-success.show { display: flex; }
+    .fb-success i { font-size: 18px; color: var(--teal); flex-shrink: 0; }
+
+    /* PAST FEEDBACK LIST */
+    .fb-list-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .fb-list-item:last-child { border-bottom: none; }
+    .fb-star-badge {
+      background: var(--teal-lt);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 13px;
+      color: var(--teal);
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .fb-list-info {}
+    .fb-list-city { font-weight: 800; font-size: 13.5px; color: var(--text); margin-bottom: 2px; }
+    .fb-list-comment { font-size: 12px; color: var(--muted); font-style: italic; }
+
+    /* EMPTY STATES */
+    .empty-state {
+      text-align: center;
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .empty-state .empty-icon {
+      font-size: 36px;
+      display: block;
+      margin-bottom: 8px;
+      opacity: 0.35;
+    }
+    .empty-state a { color: var(--teal); font-weight: 700; text-decoration: none; }
+    .empty-state a:hover { text-decoration: underline; }
+
+    /* NO TRIP ALERT */
+    .no-trip-alert {
+      background: var(--teal-lt);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      color: var(--teal-mid);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .no-trip-alert i { color: var(--teal); font-size: 16px; flex-shrink: 0; }
+    .no-trip-alert a { color: var(--teal-dark); font-weight: 800; text-decoration: none; margin-left: 4px; }
+
+    /* TWO-COL LAYOUT */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+    /* FOOTER */
+    .page-footer {
+      text-align: center;
+      padding: 16px 0 32px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes countUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .stat-card h3 { animation: countUp 0.6s ease both; }
+
+    /* ══════════════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════════════ */
+    @media (max-width: 992px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-toggle { display: flex; }
+      .sidebar-overlay.show { display: block; }
+      .main-wrap { margin-left: 0; }
+      .topbar { padding: 14px 20px 14px 66px; }
+      .page-content { padding: 20px 20px 48px; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .charts-row { grid-template-columns: 1fr; }
+      .trip-cards-grid { grid-template-columns: 1fr; }
+      .topbar-actions .top-btn span { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- MOBILE TOGGLE -->
+<button class="sidebar-toggle" id="sbToggle" aria-label="Toggle sidebar">
+  <i class="bi bi-list"></i>
+</button>
+<div class="sidebar-overlay" id="sbOverlay"></div>
+
+<!-- ═══════ SIDEBAR ═══════ -->
+<aside class="sidebar" id="sidebar">
+
+  <a href="/" class="sidebar-logo">
+    <div class="logo-icon"><i class="bi bi-send-fill"></i></div>
+    <div>
+      <div class="logo-text">AI Trip Planner</div>
+      <div class="logo-sub">Your travel dashboard</div>
+    </div>
+  </a>
+
+  <div class="sb-profile">
+    <div class="sb-avatar">{{ user_name[0] | upper }}</div>
+    <div class="sb-profile-info">
+      <div class="sb-name">{{ user_name }}</div>
+      <div class="sb-email">{{ user_email }}</div>
+      <div class="sb-badge"><i class="bi bi-shield-check-fill"></i> Active</div>
+    </div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-section-label">Main</div>
+    <a href="#overview"   class="sb-link active"  onclick="setActive(this)"><i class="bi bi-house-fill"></i> Overview</a>
+    <a href="#last-trip"  class="sb-link"          onclick="setActive(this)"><i class="bi bi-bookmark-star-fill"></i> Last Trip</a>
+    <a href="#analytics"  class="sb-link"          onclick="setActive(this)"><i class="bi bi-graph-up-arrow"></i> Analytics</a>
+
+    <div class="sb-section-label" style="margin-top:8px">Trips</div>
+    <a href="#history"    class="sb-link"          onclick="setActive(this)">
+      <i class="bi bi-clock-history"></i> Trip History
+      {% if trip_history %}<span class="sb-badge-count">{{ trip_history | length }}</span>{% endif %}
+    </a>
+    <a href="#quick"      class="sb-link"          onclick="setActive(this)"><i class="bi bi-lightning-charge-fill"></i> Quick Actions</a>
+
+    <div class="sb-section-label" style="margin-top:8px">Feedback</div>
+    <a href="#rate"       class="sb-link"          onclick="setActive(this)"><i class="bi bi-chat-heart-fill"></i> Rate Plan</a>
+    {% if feedbacks %}
+    <a href="#past-fb"    class="sb-link"          onclick="setActive(this)"><i class="bi bi-star-fill"></i> Past Reviews</a>
+    {% endif %}
+
+    <div class="sb-section-label" style="margin-top:8px">Account</div>
+    <a href="#profile"    class="sb-link"          onclick="setActive(this)"><i class="bi bi-person-circle"></i> Profile</a>
+    <a href="/logout"     class="sb-link"          style="color:#e57373"><i class="bi bi-box-arrow-right"></i> Logout</a>
+  </nav>
+
+  <div class="sb-footer">
+    <a href="/planner" class="sb-new-trip">
+      <i class="bi bi-plus-circle-fill"></i> New Trip
+    </a>
+  </div>
+</aside>
+
+<!-- ═══════ MAIN ═══════ -->
+<div class="main-wrap">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <h2>Dashboard</h2>
+      <p>Welcome back, {{ user_name }} 👋</p>
+    </div>
+    <div class="topbar-actions">
+      <a href="/planner" class="top-btn top-btn-primary">
+        <i class="bi bi-plus-lg"></i><span>New Trip</span>
+      </a>
+      {% if last_trip %}
+      <a href="/download-trip-pdf" class="top-btn top-btn-pdf">
+        <i class="bi bi-file-earmark-arrow-down-fill"></i><span>Export PDF</span>
+      </a>
+      {% endif %}
+      <a href="/logout" class="top-btn top-btn-ghost">
+        <i class="bi bi-box-arrow-right"></i><span>Logout</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="page-content">
+
+    <!-- HERO STRIP -->
+    <div id="overview" class="hero-strip">
+      <div class="hero-greeting">
+        <div class="eyebrow"><i class="bi bi-stars"></i>&nbsp; Your Travel Hub</div>
+        <h1>Hello, <span>{{ user_name }}!</span></h1>
+        <p>Here's everything about your trips at a glance.</p>
+      </div>
+      <div class="hero-date">
+        <i class="bi bi-calendar3"></i>
+        <span id="liveDate"></span>
+      </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card-icon teal">🗺️</div>
+        <h3 data-count="{{ trip_history | length }}">{{ trip_history | length }}</h3>
+        <p>Trips Planned</p>
+        <span class="trend teal"><i class="bi bi-send-fill"></i> +{{ trip_history | length }}</span>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-icon green">📍</div>
+        <h3 id="uniqueCities">—</h3>
+        <p>Cities Explored</p>
+        <span class="trend up"><i class="bi bi-arrow-up-short"></i> growing</span>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-icon blue">💰</div>
+        <h3 id="topDestStat">—</h3>
+        <p>Top Destination</p>
+        <span class="trend teal"><i class="bi bi-geo-alt-fill"></i> #1</span>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-icon amber">⭐</div>
+        <h3 id="avgRatingStat">—</h3>
+        <p>Avg. Rating</p>
+        <span class="trend gold"><i class="bi bi-star-fill"></i> /5.0</span>
+      </div>
+    </div>
+
+    <!-- LAST TRIP -->
+    <div id="last-trip" class="section-block">
+      <div class="section-header">
+        <div class="section-title-group">
+          <div class="section-eyebrow">Most Recent</div>
+          <h2 class="section-title"><i class="bi bi-bookmark-star-fill"></i>Last Trip Plan</h2>
+        </div>
+      </div>
+      <div class="divider"></div>
+
+      {% if last_trip %}
+      <div class="last-trip-card">
+        <div class="lt-info">
+          <h3>✈ {{ last_trip.city }}</h3>
+          <div class="lt-tags">
+            <span class="lt-tag"><i class="bi bi-calendar3"></i> {{ last_trip.days }} Days</span>
+            <span class="lt-tag"><i class="bi bi-currency-rupee"></i> ₹{{ last_trip.budget }}</span>
+            <span class="lt-tag"><i class="bi bi-people-fill"></i> {{ last_trip.people }} People</span>
+            <span class="lt-tag"><i class="bi bi-person-fill"></i> ₹{{ last_trip.per_person }}/person</span>
+            <span class="lt-tag"><i class="bi bi-wallet2"></i> {{ last_trip.budget_type | capitalize }}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1">
+          <a href="/planner" class="btn-plan">
+            <i class="bi bi-arrow-repeat"></i> Plan Again
+          </a>
+          <a href="/download-trip-pdf" class="btn-plan btn-plan-pdf">
+            <i class="bi bi-file-earmark-arrow-down-fill"></i> Export PDF
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <div class="no-trip-alert">
+        <i class="bi bi-info-circle-fill"></i>
+        No trips planned yet. <a href="/planner">Plan your first trip →</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ANALYTICS -->
+    <div id="analytics" class="section-block">
+      <div class="section-header">
+        <div class="section-title-group">
+          <div class="section-eyebrow">Insights · Platform-wide</div>
+          <h2 class="section-title"><i class="bi bi-graph-up-arrow"></i>Travel Analytics</h2>
+        </div>
+        <div style="display:flex;gap:10px;font-size:12px;color:var(--muted);font-weight:600;align-items:center">
+          <span><i class="bi bi-people-fill" style="color:var(--teal)"></i> {{ total_users }} users</span>
+          <span><i class="bi bi-map-fill" style="color:var(--teal)"></i> {{ total_trips }} trips</span>
+        </div>
+      </div>
+      <div class="divider"></div>
+
+      {% if destinations %}
+      <div class="charts-row">
+        <div class="chart-panel">
+          <div class="chart-panel-title"><i class="bi bi-bar-chart-fill"></i> Trips per Destination</div>
+          <canvas id="destChart"></canvas>
+        </div>
+        <div class="chart-panel">
+          <div class="chart-panel-title"><i class="bi bi-pie-chart-fill"></i> Ratings Distribution</div>
+          <canvas id="ratingChart"></canvas>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">📊</span>
+        No analytics yet. <a href="/planner">Be the first to plan!</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div id="quick" class="section-block">
+      <div class="section-header">
+        <div class="section-title-group">
+          <div class="section-eyebrow">Navigate</div>
+          <h2 class="section-title"><i class="bi bi-lightning-charge-fill"></i>Quick Actions</h2>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="qa-grid">
+        <a href="/planner" class="qa-btn">
+          <div class="qa-icon-wrap"><span>🗺️</span></div>
+          <div class="qa-label">Plan Trip</div>
+          <div class="qa-sub">Enter destination</div>
+        </a>
+        <a href="#rate" class="qa-btn">
+          <div class="qa-icon-wrap"><span>⭐</span></div>
+          <div class="qa-label">Rate Plan</div>
+          <div class="qa-sub">Leave feedback</div>
+        </a>
+        <a href="#history" class="qa-btn">
+          <div class="qa-icon-wrap"><span>📋</span></div>
+          <div class="qa-label">Trip History</div>
+          <div class="qa-sub">View past trips</div>
+        </a>
+        {% if last_trip %}
+        <a href="/download-trip-pdf" class="qa-btn">
+          <div class="qa-icon-wrap"><span>📄</span></div>
+          <div class="qa-label">Export PDF</div>
+          <div class="qa-sub">Download trip plan</div>
+        </a>
+        {% endif %}
+        <a href="#analytics" class="qa-btn">
+          <div class="qa-icon-wrap"><span>📊</span></div>
+          <div class="qa-label">Analytics</div>
+          <div class="qa-sub">View insights</div>
+        </a>
+        <a href="/" class="qa-btn">
+          <div class="qa-icon-wrap"><span>🏠</span></div>
+          <div class="qa-label">Home</div>
+          <div class="qa-sub">Landing page</div>
+        </a>
+        <a href="/logout" class="qa-btn">
+          <div class="qa-icon-wrap"><span>👋</span></div>
+          <div class="qa-label">Logout</div>
+          <div class="qa-sub">Sign out safely</div>
+        </a>
+      </div>
+    </div>
+
+    <!-- TRIP HISTORY -->
+    <div id="history" class="section-block">
+      <div class="section-header">
+        <div class="section-title-group">
+          <div class="section-eyebrow">All Trips</div>
+          <h2 class="section-title"><i class="bi bi-clock-history"></i>Trip History</h2>
+        </div>
+        {% if trip_history %}
+        <a href="/planner" class="top-btn top-btn-primary" style="font-size:11.5px; padding:7px 15px">
+          <i class="bi bi-plus-lg"></i> Add Trip
+        </a>
+        {% endif %}
+      </div>
+      <div class="divider"></div>
+
+      {% if trip_history %}
+      <div class="trip-cards-grid">
+        {% for trip in trip_history %}
+        <div class="trip-card">
+          <div class="trip-card-header">
+            <span class="trip-card-num">{{ loop.index }}</span>
+            <div class="trip-card-city">✈ {{ trip.city }}</div>
+          </div>
+          <div class="trip-card-body">
+            <div class="trip-card-badges">
+              <span class="tc-badge"><i class="bi bi-calendar3"></i> {{ trip.days }}d</span>
+              <span class="tc-badge"><i class="bi bi-currency-rupee"></i> {{ trip.budget }}</span>
+              <span class="tc-badge"><i class="bi bi-people-fill"></i> {{ trip.people }}</span>
+              <span class="tc-badge">{{ trip.budget_type | capitalize }}</span>
+            </div>
+            <div class="trip-card-actions">
+              <a href="/planner" class="tc-btn primary"><i class="bi bi-arrow-repeat"></i> Redo</a>
+              <a href="#rate" class="tc-btn"><i class="bi bi-star"></i> Rate</a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">🗺️</span>
+        No trips yet. <a href="/planner">Plan your first trip!</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- FEEDBACK + PAST REVIEWS (two-col) -->
+    <div class="two-col">
+
+      <!-- RATE PLAN -->
+      <div id="rate" class="section-block" style="margin-bottom:0">
+        <div class="section-header">
+          <div class="section-title-group">
+            <div class="section-eyebrow">Your Experience</div>
+            <h2 class="section-title"><i class="bi bi-chat-heart-fill"></i>Rate Your Plan</h2>
+          </div>
+        </div>
+        <div class="divider"></div>
+
+        {% if last_trip %}
+        <form action="/feedback" method="POST" id="feedbackForm">
+          <div class="rating-card">
+            <p style="text-align:center;font-size:12.5px;color:var(--muted);margin-bottom:12px;font-weight:500">
+              Rate the plan for <strong style="color:var(--text)">{{ last_trip.city }}</strong>
+            </p>
+            <div class="star-group" id="starGroup">
+              <input type="radio" name="rating" id="s5" value="5"><label for="s5">★</label>
+              <input type="radio" name="rating" id="s4" value="4"><label for="s4">★</label>
+              <input type="radio" name="rating" id="s3" value="3"><label for="s3">★</label>
+              <input type="radio" name="rating" id="s2" value="2"><label for="s2">★</label>
+              <input type="radio" name="rating" id="s1" value="1"><label for="s1">★</label>
+            </div>
+            <p class="rating-text" id="ratingText">Tap a star to rate</p>
+            <textarea name="comment" class="fb-input" rows="3" placeholder="Share your thoughts… (optional)"></textarea>
+            <button type="submit" class="btn-feedback" id="fbBtn">
+              <i class="bi bi-send-fill"></i> <span id="fbBtnText">Submit Feedback</span>
+            </button>
+            <div class="fb-success" id="fbSuccess">
+              <i class="bi bi-check-circle-fill"></i>
+              Thanks! Your feedback helps us improve 🙏
+            </div>
+          </div>
+        </form>
+        {% else %}
+        <div class="no-trip-alert">
+          <i class="bi bi-info-circle-fill"></i>
+          Plan a trip first to leave feedback. <a href="/planner">Plan now →</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- PAST FEEDBACK -->
+      <div id="past-fb" class="section-block" style="margin-bottom:0">
+        <div class="section-header">
+          <div class="section-title-group">
+            <div class="section-eyebrow">Your Reviews</div>
+            <h2 class="section-title"><i class="bi bi-star-fill"></i>Past Feedback</h2>
+          </div>
+        </div>
+        <div class="divider"></div>
+
+        {% if feedbacks %}
+          {% for fb in feedbacks %}
+          <div class="fb-list-item">
+            <div class="fb-star-badge">{{ fb.rating }}★</div>
+            <div class="fb-list-info">
+              <div class="fb-list-city">✈ {{ fb.city }}</div>
+              {% if fb.comment %}
+              <div class="fb-list-comment">"{{ fb.comment }}"</div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+        <div class="empty-state">
+          <span class="empty-icon">⭐</span>
+          No reviews yet. Rate a trip above!
+        </div>
+        {% endif %}
+      </div>
+
+    </div><!-- /two-col -->
+
+    <!-- PROFILE -->
+    <div id="profile" class="section-block" style="margin-top:20px">
+      <div class="section-header">
+        <div class="section-title-group">
+          <div class="section-eyebrow">Account</div>
+          <h2 class="section-title"><i class="bi bi-person-circle"></i>Your Profile</h2>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div class="sb-avatar" style="width:52px;height:52px;font-size:20px">{{ user_name[0] | upper }}</div>
+        <div>
+          <div style="font-weight:800;font-size:16px;color:var(--text)">{{ user_name }}</div>
+          <div style="font-size:13px;color:var(--muted);font-weight:500">{{ user_email }}</div>
+          <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+            <span class="tc-badge"><i class="bi bi-map-fill"></i> {{ trip_history | length }} trips</span>
+            <span class="tc-badge"><i class="bi bi-shield-check-fill"></i> Account active</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page-footer">AI Trip Planner &copy; 2025 &nbsp;·&nbsp; Made with ❤️ by SAY</div>
+
+  </div><!-- /page-content -->
+</div><!-- /main-wrap -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  /* ── DATA FROM FLASK ── */
+  const destinations  = JSON.parse('{{ destinations | tojson | safe }}');
+  const counts        = JSON.parse('{{ counts | tojson | safe }}');
+  const ratingLabels  = JSON.parse('{{ rating_labels | tojson | safe }}');
+  const ratingCounts  = JSON.parse('{{ rating_counts | tojson | safe }}');
+
+  /* ── LIVE DATE ── */
+  const d = new Date();
+  document.getElementById('liveDate').textContent =
+    d.toLocaleDateString('en-IN', { weekday:'short', year:'numeric', month:'short', day:'numeric' });
+
+  /* ── SIDEBAR ── */
+  const sidebar  = document.getElementById('sidebar');
+  const toggle   = document.getElementById('sbToggle');
+  const overlay  = document.getElementById('sbOverlay');
+  toggle.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('show');
+  });
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  });
+
+  function setActive(el) {
+    document.querySelectorAll('.sb-link').forEach(l => l.classList.remove('active'));
+    el.classList.add('active');
+    if (window.innerWidth < 992) {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('show');
+    }
+  }
+
+  /* ── STATS COMPUTATION ── */
+  if (counts.length > 0) {
+    const maxIdx = counts.indexOf(Math.max(...counts));
+    const topDest = destinations[maxIdx] || '—';
+    const topStatEl = document.getElementById('topDestStat');
+    if (topStatEl) { topStatEl.textContent = topDest; topStatEl.style.fontSize = '1.1rem'; }
+    const topDestEl = document.getElementById('topDestination');
+    if (topDestEl) topDestEl.textContent = topDest;
+  }
+
+  const totalRatings = ratingCounts.reduce((a, b) => a + b, 0);
+  if (totalRatings > 0) {
+    let w = 0;
+    ratingLabels.forEach((r, i) => w += parseInt(r) * ratingCounts[i]);
+    const avg = (w / totalRatings).toFixed(1);
+    ['avgRatingStat','avgRating'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = avg;
+    });
+  }
+
+  /* unique cities */
+  const tripHistory = JSON.parse('{{ trip_history | tojson | safe }}');
+  const uniqueC = new Set(tripHistory.map(t => t.city)).size;
+  const ucEl = document.getElementById('uniqueCities');
+  if (ucEl) ucEl.textContent = uniqueC || '—';
+
+  /* ── CHART.JS GLOBAL ── */
+  Chart.defaults.color = '#5a8080';
+  Chart.defaults.font.family = "'Nunito', sans-serif";
+  Chart.defaults.font.size = 12;
+
+  /* BAR CHART */
+  const destCtx = document.getElementById('destChart');
+  if (destCtx && destinations.length > 0) {
+    new Chart(destCtx, {
+      type: 'bar',
+      data: {
+        labels: destinations,
+        datasets: [{
+          label: 'Trips',
+          data: counts,
+          backgroundColor: ctx => {
+            const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 200);
+            g.addColorStop(0, 'rgba(23,184,176,0.80)');
+            g.addColorStop(1, 'rgba(13,122,116,0.40)');
+            return g;
+          },
+          borderColor: 'rgba(23,184,176,0.90)',
+          borderWidth: 1.5,
+          borderRadius: 10,
+          borderSkipped: false,
+          hoverBackgroundColor: 'rgba(23,184,176,0.95)',
+        }]
+      },
+      options: {
+        animation: { duration: 900, easing: 'easeOutQuart' },
+        plugins: { legend: { display: false }, tooltip: {
+          backgroundColor: 'rgba(255,255,255,0.95)',
+          titleColor: '#1e3a3a',
+          bodyColor: '#5a8080',
+          borderColor: 'rgba(23,184,176,0.25)',
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 10,
+        }},
+        scales: {
+          x: { grid: { color: 'rgba(23,184,176,0.07)', drawBorder: false },
+               ticks: { maxRotation: 25, color: '#5a8080', font: { size: 11 } },
+               border: { display: false } },
+          y: { grid: { color: 'rgba(23,184,176,0.07)', drawBorder: false },
+               ticks: { stepSize: 1, color: '#5a8080', font: { size: 11 } },
+               border: { display: false } }
+        }
+      }
+    });
+  }
+
+  /* DOUGHNUT CHART */
+  const ratingCtx = document.getElementById('ratingChart');
+  if (ratingCtx && totalRatings > 0) {
+    new Chart(ratingCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ratingLabels.map(r => `${r} Star${r != '1' ? 's' : ''}`),
+        datasets: [{
+          data: ratingCounts,
+          backgroundColor: ['#17b8b0','#12968f','#0d7a74','#5ad3cc','#a8ece8'],
+          borderColor: 'rgba(247,255,254,0.95)',
+          borderWidth: 3,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        animation: { duration: 900, easing: 'easeOutQuart' },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { padding: 14, boxWidth: 11, font: { size: 11 }, color: '#5a8080' }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(255,255,255,0.95)',
+            titleColor: '#1e3a3a',
+            bodyColor: '#5a8080',
+            borderColor: 'rgba(23,184,176,0.25)',
+            borderWidth: 1,
+            padding: 10,
+            cornerRadius: 10,
+          }
+        },
+        cutout: '68%',
+      }
+    });
+  }
+
+  /* ── STAR RATING TEXT ── */
+  const ratingMap = {
+    1: '😞 Terrible — needs a lot of work',
+    2: '😐 Poor — quite a few issues',
+    3: '🙂 Average — decent but improvable',
+    4: '😊 Good — mostly satisfied',
+    5: '🤩 Excellent — loved it!',
+  };
+  document.querySelectorAll('.star-group input[type="radio"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      const txt = document.getElementById('ratingText');
+      txt.textContent = ratingMap[radio.value] || '';
+      txt.style.color = '#17b8b0';
+    });
+  });
+
+  /* ── FEEDBACK SUBMIT ── */
+  const feedbackForm = document.getElementById('feedbackForm');
+  if (feedbackForm) {
+    feedbackForm.addEventListener('submit', function(e) {
+      const rating = this.querySelector('input[name="rating"]:checked');
+      if (!rating) {
+        e.preventDefault();
+        const txt = document.getElementById('ratingText');
+        txt.textContent = '⚠️ Please select a star rating first.';
+        txt.style.color = '#dc2626';
+        return;
+      }
+      const btn  = document.getElementById('fbBtn');
+      const span = document.getElementById('fbBtnText');
+      btn.disabled = true;
+      span.textContent = 'Submitting…';
+      e.preventDefault();
+      fetch('/feedback', { method: 'POST', body: new FormData(this) })
+        .then(() => {
+          btn.style.display = 'none';
+          document.getElementById('fbSuccess').classList.add('show');
+        })
+        .catch(() => {
+          btn.style.display = 'none';
+          document.getElementById('fbSuccess').classList.add('show');
+        });
+    });
+  }
+
+  /* ── SMOOTH SCROLL for anchor links ── */
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', function(e) {
+      const target = document.querySelector(this.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+</script>
+</body>
+</html>
